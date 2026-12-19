@@ -89,6 +89,7 @@ tr.subt td{font-weight:700;background:var(--bg);border-top:2px solid var(--fg)}
 <section class="card" id="memo" hidden>
   <h2>Produits</h2>
   <div class="sub" id="listInfo" style="margin:0"></div>
+  <div class="sub" id="dbState" style="margin:0"></div>
   <label>Chercher un produit<input id="pq" type="search" placeholder="Référence ou nom" autocomplete="off"></label>
   <form id="pform">
     <label>Référence<input id="pref" placeholder="Ex. : S2000yy" autocomplete="off"></label>
@@ -98,17 +99,20 @@ tr.subt td{font-weight:700;background:var(--bg);border-top:2px solid var(--fg)}
   </form>
   <div class="msg" id="memsg" role="status"></div>
   <ul id="plist"></ul>
+  <div class="adm" style="margin-top:14px">
+    <button class="go" id="listPdf" type="button">Exporter en PDF</button>
+    <button class="alt" id="listShare" type="button" hidden>Envoyer le PDF (WhatsApp, mail…)</button>
+    <button class="alt" id="exportBtn" type="button">Exporter vers Excel</button>
+  </div>
   <details class="adm" style="margin-top:14px">
-    <summary style="cursor:pointer;font-weight:600">Plus d'options</summary>
+    <summary style="cursor:pointer;color:var(--muted)">Réglages de la liste partagée</summary>
     <div class="adm" style="margin-top:10px">
-      <button class="go" id="listPdf" type="button">Exporter la liste en PDF</button>
-      <button class="alt" id="listShare" type="button" hidden>Envoyer le PDF (WhatsApp, mail…)</button>
-      <button class="alt" id="exportBtn" type="button">Exporter vers Excel</button>
-      <div class="drop" id="drop" tabindex="0" role="button">Ajouter les produits d'un fichier Excel (.xlsx)<br><small>Les références déjà présentes sont mises à jour, les autres sont ajoutées.</small></div>
-      <input id="fileIn" type="file" accept=".xlsx" hidden>
-      <button class="alt" id="dupBtn" type="button">Supprimer les doublons</button>
+      <form id="dbForm" class="adm">
+        <label>Adresse de la base partagée<input id="dbIn" placeholder="https://xxxx-default-rtdb.firebaseio.com" autocomplete="off"></label>
+        <button class="alt" type="submit">Activer la liste partagée</button>
+      </form>
       <button class="alt" id="pageBtn" type="button">Préparer la page pour mes collègues</button>
-      <div class="sub" style="margin:0"><small>Vos ajouts et retraits restent sur ce téléphone. Pour que vos collègues voient la liste à jour : « Préparer la page », puis envoyez le fichier index.html téléchargé sur GitHub.</small></div>
+      <div class="sub" style="margin:0"><small>Après avoir activé la liste partagée, faites « Préparer la page » et envoyez le fichier index.html téléchargé sur GitHub : vos collègues n'auront rien à régler.</small></div>
     </div>
   </details>
 </section>
@@ -781,18 +785,51 @@ function xlsxBytes(rows){
 let edits={add:{},del:[]};
 try{const e=JSON.parse(lsGet("edits")||"null");if(e&&e.add&&Array.isArray(e.del))edits=e}catch(e){}
 const saveEdits=()=>lsSet("edits",JSON.stringify(edits));
+const DBU0=/*DB*/""/*DBEND*/;
+const dbUrl=()=>(lsGet("dbUrl")||DBU0).replace(/\/+$/,"");
+let pushing=0,online=false;
+const hx=k=>Array.from(new TextEncoder().encode(k)).map(b=>b.toString(16).padStart(2,"0")).join("");
+const unhx=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));
+async function dbPush(ch){
+  const u=dbUrl();if(!u||!Object.keys(ch).length)return true;
+  pushing++;
+  try{const r=await fetch(u+"/.json",{method:"PATCH",body:JSON.stringify(ch)});if(!r.ok)throw 0;online=true;return true}
+  catch(e){online=false;msg("Pas de connexion : la modification n'a pas pu être partagée avec vos collègues. Réessayez.");return false}
+  finally{pushing--;renderState()}
+}
+async function dbPull(){
+  const u=dbUrl();if(!u||pushing)return;
+  try{
+    const r=await fetch(u+"/.json",{cache:"no-store"});if(!r.ok)throw 0;
+    const d=(await r.json())||{};if(pushing)return;
+    const add={},del=[];
+    for(const h in d.add||{})add[unhx(h)]=d.add[h];
+    for(const h in d.del||{})del.push(unhx(h));
+    edits={add,del};saveEdits();online=true;
+  }catch(e){online=false}
+  renderMemo();renderState();
+}
+function renderState(){
+  const u=dbUrl();
+  $("dbState").textContent=u?(online?"Liste partagée avec vos collègues : activée.":"Liste partagée : hors connexion pour le moment."):"";
+}
 function compute(){
   const map=new Map();dupes=0;const del=new Set(edits.del);
   for(const r of BASE){const k=keyOf(r);if(!k||del.has(k))continue;if(map.has(k)&&!(k in edits.add))dupes++;map.set(k,{ref:r.ref,nom:r.nom,prix:r.prix})}
   for(const k in edits.add){const r=edits.add[k];map.set(k,{ref:r.ref,nom:r.nom,prix:r.prix})}
   rows=[...map.values()];
 }
-function setItem(doc,oldKey){
-  const k=keyOf(doc);
-  if(oldKey&&oldKey!=k){delete edits.add[oldKey];if(!edits.del.includes(oldKey))edits.del.push(oldKey)}
+function setItem(doc,oldKey,batch){
+  const k=keyOf(doc),ch=batch||{};
+  if(oldKey&&oldKey!=k){delete edits.add[oldKey];if(!edits.del.includes(oldKey))edits.del.push(oldKey);ch["add/"+hx(oldKey)]=null;ch["del/"+hx(oldKey)]=true}
   edits.del=edits.del.filter(x=>x!=k);edits.add[k]=doc;saveEdits();
+  ch["del/"+hx(k)]=null;ch["add/"+hx(k)]=doc;
+  if(!batch)dbPush(ch);
 }
-function removeItem(k){delete edits.add[k];if(!edits.del.includes(k))edits.del.push(k);saveEdits()}
+function removeItem(k){
+  delete edits.add[k];if(!edits.del.includes(k))edits.del.push(k);saveEdits();
+  dbPush({["add/"+hx(k)]:null,["del/"+hx(k)]:true});
+}
 function renderMemo(){
   compute();
   const n=rows.length;
@@ -804,11 +841,10 @@ function renderMemo(){
     const li=document.createElement("li"),d=document.createElement("div"),sm=document.createElement("small"),pr=document.createElement("b"),k=keyOf(x);
     d.textContent=x.nom||x.ref;sm.textContent=x.nom&&x.ref?x.ref:"";d.append(sm);d.style.flex="1";
     pr.textContent=eur(x.prix);pr.style.whiteSpace="nowrap";
-    const ed=document.createElement("button"),del=document.createElement("button");
-    ed.className="del";ed.textContent="Modifier";ed.onclick=()=>{editing=k;$("pref").value=x.ref;$("pnom").value=x.nom;$("pprix").value=String(x.prix).replace(".",",");$("psave").textContent="Enregistrer";$("pcancel").hidden=false;msg("");$("pref").focus();$("pform").scrollIntoView({block:"center"})};
+    const del=document.createElement("button");
     del.className="del"+(sure==k?" sure":"");del.textContent=sure==k?"Confirmer":"Retirer";
     del.onclick=()=>{if(sure!=k){sure=k;return renderMemo()}sure=null;removeItem(k);msg("Produit retiré.");renderMemo()};
-    li.append(d,pr,ed,del);return li}));
+    li.append(d,pr,del);return li}));
   if(list.length>300){const li=document.createElement("li");li.className="empty";li.textContent="… "+(list.length-300)+" autres : affinez la recherche.";ul.append(li)}
 }
 function resetForm(){editing=null;$("pform").reset();$("psave").textContent="Ajouter";$("pcancel").hidden=true}
@@ -828,32 +864,6 @@ $("exportBtn").onclick=()=>{
   try{deliver(new Blob([xlsxBytes(rows)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"produits.xlsx","memsg")}
   catch(e){msg("Le fichier Excel n'a pas pu être créé. Vérifiez la connexion et réessayez.")}
 };
-async function takeFile(f){
-  msg("");
-  try{
-    const list=parseXlsx(await f.arrayBuffer());
-    if(!list.length)return msg("Aucun produit trouvé. Le fichier doit avoir les colonnes Référence, Produit et Prix.");
-    const had=new Set(rows.map(keyOf));let add=0,upd=0;
-    for(const r of list){const k=keyOf(r);if(had.has(k))upd++;else{add++;had.add(k)}setItem({ref:r.ref,nom:r.nom,prix:r.prix})}
-    msg(add+" produit(s) ajouté(s), "+upd+" mis à jour."+(list.skipped?" "+list.skipped+" ligne(s) sans prix ignorée(s).":""));renderMemo();
-  }catch(err){msg("Ce fichier n'a pas pu être lu. Utilisez un fichier Excel (.xlsx).")}
-}
-const drop=$("drop"),fileIn=$("fileIn");
-drop.onclick=()=>fileIn.click();
-drop.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fileIn.click()}};
-fileIn.onchange=()=>{if(fileIn.files[0])takeFile(fileIn.files[0]);fileIn.value=""};
-["dragover","dragenter"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
-["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
-drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)takeFile(f)});
-$("dupBtn").onclick=()=>{
-  compute();
-  if(!dupes)return msg("Aucun doublon : chaque référence n'apparaît qu'une fois.");
-  const n=dupes;
-  // fige la liste actuelle (sans doublons) comme modifications locales
-  edits={add:{},del:[]};for(const r of rows)edits.add[keyOf(r)]={ref:r.ref,nom:r.nom,prix:r.prix};
-  for(const r of BASE){const k=keyOf(r);if(k&&!edits.add[k])edits.add[k]=r}
-  saveEdits();msg(n+" doublon(s) supprimé(s).");renderMemo();
-};
 $("pageBtn").onclick=async()=>{
   msg("");compute();
   try{
@@ -861,14 +871,26 @@ $("pageBtn").onclick=async()=>{
     const t=await r.text();
     if(!/\/\*BASE\*\/[\s\S]*?\/\*END\*\//.test(t))throw 0;
     const json=JSON.stringify(rows.map(x=>({ref:x.ref,nom:x.nom,prix:x.prix}))).replace(/</g,"\\u003c");
-    const out=t.replace(/\/\*BASE\*\/[\s\S]*?\/\*END\*\//,()=>"/*BASE*/"+json+"/*END*/");
+    const out=t.replace(/\/\*BASE\*\/[\s\S]*?\/\*END\*\//,()=>"/*BASE*/"+json+"/*END*/").replace(/\/\*DB\*\/[\s\S]*?\/\*DBEND\*\//,()=>"/*DB*/"+JSON.stringify(dbUrl())+"/*DBEND*/");
     deliver(new Blob([out],{type:"text/html"}),"index.html","memsg");
     msg("Fichier index.html prêt avec "+rows.length+" produit(s). Envoyez-le sur GitHub pour que vos collègues le voient.");
   }catch(e){msg("Impossible de préparer la page ici. Faites-le depuis l'adresse GitHub de l'application.")}
 };
+$("dbForm").onsubmit=async e=>{
+  e.preventDefault();
+  let u=$("dbIn").value.trim().replace(/\/+$/,"");
+  if(!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(u))return msg("L'adresse doit ressembler à https://xxxx-default-rtdb.firebaseio.com");
+  try{const r=await fetch(u+"/.json",{cache:"no-store"});if(!r.ok)throw r.status}
+  catch(x){return msg(x==401||x==403?"La base refuse l'accès : mettez les règles en lecture et écriture (voir les explications).":"Impossible de joindre cette adresse. Vérifiez-la.")}
+  const ch={};for(const k in edits.add)ch["add/"+hx(k)]=edits.add[k];for(const k of edits.del)ch["del/"+hx(k)]=true;
+  lsSet("dbUrl",u);await dbPush(ch);await dbPull();renderState();msg("Liste partagée activée.");
+};
+$("dbIn").value=dbUrl();
+setInterval(()=>{if(!document.hidden)dbPull()},10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)dbPull()});
 function localDates(){try{majs=JSON.parse(localStorage.getItem("majs"))||{}}catch(e){}
   ready=true;$("msg").textContent="Les dates sont enregistrées sur cet appareil uniquement.";render()}
-renderMemo();
+renderMemo();dbPull();
 (window.claude?.use?claude.use("db"):Promise.resolve(null)).then(db=>{
   if(!db)return localDates();
   col=db.collection("majs");
