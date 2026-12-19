@@ -88,46 +88,29 @@ tr.subt td{font-weight:700;background:var(--bg);border-top:2px solid var(--fg)}
 </section>
 <section class="card" id="memo" hidden>
   <h2>Produits</h2>
-  <div class="sub" id="listInfo" style="margin:0">Chargement de la liste…</div>
-  <button class="go" id="refreshBtn" type="button" hidden>Mettre à jour la liste</button>
-  <div id="adminPanel" class="adm" hidden>
-    <div class="row"><button class="alt" id="backBtn" type="button">Retour à la liste des produits</button><button class="alt" id="lockBtn" type="button">Verrouiller</button></div>
-    <div class="sub" style="margin:0"><b>Mode administrateur</b></div>
-    <div class="drop" id="drop" tabindex="0" role="button">Déposez ici le fichier Excel (.xlsx) de votre ordinateur, ou touchez pour le choisir<br><small>Il remplace la liste actuelle.</small></div>
-    <input id="fileIn" type="file" accept=".xlsx" hidden>
-    <div id="dropConfirm" hidden style="display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px">
-      <div id="dropTxt"></div>
-      <div class="row"><button class="go" id="dropYes" type="button">Remplacer</button><button class="alt" id="dropNo" type="button">Annuler</button></div>
-    </div>
-    <button class="go" id="listPdf" type="button">Exporter la liste en PDF</button>
-    <button class="alt" id="listShare" type="button" hidden>Envoyer le PDF (WhatsApp, mail…)</button>
-    <button class="alt" id="exportBtn" type="button">Exporter vers Excel</button>
-    <form id="pform">
-      <label>Référence<input id="pref" placeholder="Ex. : S2000yy" autocomplete="off"></label>
-      <label>Produit<input id="pnom" placeholder="Ex. : Ships" autocomplete="off"></label>
-      <label>Prix (€)<input id="pprix" inputmode="decimal" placeholder="Ex. : 1,50" autocomplete="off" required></label>
-      <div class="row"><button class="go" id="psave">Ajouter</button><button class="alt" id="pcancel" type="button" hidden>Annuler</button></div>
-    </form>
-    <div id="ghBox" class="adm" hidden>
-      <div class="sub" id="ghState" style="margin:0"></div>
-      <button class="go" id="pubNow" type="button" hidden>Publier maintenant sur GitHub</button>
-      <form id="ghForm">
-        <label>Dépôt GitHub<input id="ghRepoIn" autocomplete="off"></label>
-        <label>Jeton GitHub<input id="ghTokIn" type="password" autocomplete="off" placeholder="github_pat_…"></label>
-        <button class="alt" type="submit">Activer la publication automatique</button>
-      </form>
-      <button class="alt" id="ghOff" type="button" hidden>Désactiver la publication automatique</button>
-      <button class="alt" id="reloadBtn" type="button" hidden>Annuler mes modifications non publiées</button>
-    </div>
-  </div>
+  <div class="sub" id="listInfo" style="margin:0"></div>
   <label>Chercher un produit<input id="pq" type="search" placeholder="Référence ou nom" autocomplete="off"></label>
-  <ul id="plist"></ul>
-  <div class="msg" id="memsg" role="status"></div>
-  <button class="alt" id="admBtn" type="button">Administrateur</button>
-  <form id="lockForm" hidden>
-    <label>Mot de passe<input id="pw" type="password" autocomplete="off"></label>
-    <div class="row"><button class="go">Valider</button><button class="alt" id="lockCancel" type="button">Annuler</button></div>
+  <form id="pform">
+    <label>Référence<input id="pref" placeholder="Ex. : S2000yy" autocomplete="off"></label>
+    <label>Produit<input id="pnom" placeholder="Ex. : Ships" autocomplete="off"></label>
+    <label>Prix (€)<input id="pprix" inputmode="decimal" placeholder="Ex. : 1,50" autocomplete="off" required></label>
+    <div class="row"><button class="go" id="psave">Ajouter</button><button class="alt" id="pcancel" type="button" hidden>Annuler</button></div>
   </form>
+  <div class="msg" id="memsg" role="status"></div>
+  <ul id="plist"></ul>
+  <details class="adm" style="margin-top:14px">
+    <summary style="cursor:pointer;font-weight:600">Plus d'options</summary>
+    <div class="adm" style="margin-top:10px">
+      <button class="go" id="listPdf" type="button">Exporter la liste en PDF</button>
+      <button class="alt" id="listShare" type="button" hidden>Envoyer le PDF (WhatsApp, mail…)</button>
+      <button class="alt" id="exportBtn" type="button">Exporter vers Excel</button>
+      <div class="drop" id="drop" tabindex="0" role="button">Ajouter les produits d'un fichier Excel (.xlsx)<br><small>Les références déjà présentes sont mises à jour, les autres sont ajoutées.</small></div>
+      <input id="fileIn" type="file" accept=".xlsx" hidden>
+      <button class="alt" id="dupBtn" type="button">Supprimer les doublons</button>
+      <button class="alt" id="pageBtn" type="button">Préparer la page pour mes collègues</button>
+      <div class="sub" style="margin:0"><small>Vos ajouts et retraits restent sur ce téléphone. Pour que vos collègues voient la liste à jour : « Préparer la page », puis envoyez le fichier index.html téléchargé sur GitHub.</small></div>
+    </div>
+  </details>
 </section>
 <section class="card" id="caisse" hidden>
   <h2>Comptage de caisse</h2>
@@ -753,13 +736,11 @@ $("listShare").onclick=async()=>{
 };
 head();render();
 setInterval(()=>{const m=monday(new Date());if(+m!=+now){now=m;head();render()}},60000);
-/* liste des produits */
-const PWH=942631595430972;
-const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
-let ghStale=false,ghMode=false,master=[],draft=null,pubBusy=false,lastLoad=0,rows=[],maj="",loaded=false,listCol=null,chunkIds=[],unlocked=false,view="list",askPw=false,editing=null,sure=null,pend=null;
+/* liste des produits : liste dans la page (BASE) + modifications sur ce téléphone */
+const BASE=/*BASE*/[{"ref":"S2000yy","nom":"Ships","prix":1.5}]/*END*/;
+let rows=[],editing=null,sure=null,pend=null,dupes=0;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const numP=v=>typeof v=="number"?v:parseFloat(String(v).replace(/\s/g,"").replace(",","."));
 const norm=s=>String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const keyOf=r=>norm(r.ref||r.nom);
@@ -767,8 +748,7 @@ const r2=n=>Math.round(n*100)/100;
 let uidn=0;const uid=()=>Date.now().toString(36)+(uidn++).toString(36);
 const msg=t=>{$("memsg").textContent=t};
 const shown=()=>rows;
-const sig=a=>JSON.stringify(a.map(r=>[r.ref,r.nom,r.prix]).sort());
-const adminView=()=>unlocked&&view=="admin";
+const maj=()=>"";
 function parseXlsx(buf){
   if(!window.XLSX)throw new Error("xlsx");
   const wb=XLSX.read(buf,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]];
@@ -796,72 +776,54 @@ function xlsxBytes(rows){
   return new Uint8Array(XLSX.write(wb,{bookType:"xlsx",type:"array"}));
 }
 
-const CH=250,clean=r=>({ref:r.ref,nom:r.nom,prix:r.prix});
-async function commit(next,okMsg,raw){
-  if(ghMode)return ghCommit(next,okMsg,raw);
-  const date=today();msg("Enregistrement…");
-  try{
-    if(listCol){
-      const chunks=[];for(let i=0;i<next.length;i+=CH)chunks.push(next.slice(i,i+CH).map(clean));
-      if(!chunks.length)chunks.push([]);
-      for(let i=0;i<chunks.length;i++)await listCol.doc("p"+i).set({rows:chunks[i],maj:date});
-      for(const id of chunkIds){if(/^p\d+$/.test(id)&&+id.slice(1)>=chunks.length)await listCol.doc(id).delete()}
-      rows=next;maj=date;msg(okMsg||"Liste enregistrée pour tout le monde.");
-    }else{
-      rows=next;maj=date;lsSet("liste",JSON.stringify({rows:next.map(clean),maj}));msg(okMsg||"Liste enregistrée sur ce téléphone seulement.");
-    }
-    renderMemo();return true;
-  }catch(e){msg("La liste n'a pas pu être enregistrée. Vous n'avez peut-être pas le droit de la modifier. Réessayez.");return false}
+
+/* liste réelle = page + modifications locales, sans doublons de référence */
+let edits={add:{},del:[]};
+try{const e=JSON.parse(lsGet("edits")||"null");if(e&&e.add&&Array.isArray(e.del))edits=e}catch(e){}
+const saveEdits=()=>lsSet("edits",JSON.stringify(edits));
+function compute(){
+  const map=new Map();dupes=0;const del=new Set(edits.del);
+  for(const r of BASE){const k=keyOf(r);if(!k||del.has(k))continue;if(map.has(k)&&!(k in edits.add))dupes++;map.set(k,{ref:r.ref,nom:r.nom,prix:r.prix})}
+  for(const k in edits.add){const r=edits.add[k];map.set(k,{ref:r.ref,nom:r.nom,prix:r.prix})}
+  rows=[...map.values()];
 }
+function setItem(doc,oldKey){
+  const k=keyOf(doc);
+  if(oldKey&&oldKey!=k){delete edits.add[oldKey];if(!edits.del.includes(oldKey))edits.del.push(oldKey)}
+  edits.del=edits.del.filter(x=>x!=k);edits.add[k]=doc;saveEdits();
+}
+function removeItem(k){delete edits.add[k];if(!edits.del.includes(k))edits.del.push(k);saveEdits()}
 function renderMemo(){
-  if(ghMode)rows=adminView()&&draft?draft:master;
-  const n=rows.length,info=$("listInfo");
-  info.textContent=!loaded?"Chargement de la liste…":ghMode?(n?"Liste commune : "+n+" produit"+(n>1?"s":"")+".":"La liste est vide.")+(adminView()&&draft?" Modifications non publiées.":"")+(ghStale?" (hors connexion : dernière liste connue)":""):n?"Liste du "+day(maj||today(),{day:"numeric",month:"long",year:"numeric"})+" : "+n+" produit"+(n>1?"s":"")+(listCol?".":" (sur ce téléphone seulement).") :"La liste est vide.";
-  $("refreshBtn").hidden=!ghMode;$("ghBox").hidden=!(ghMode&&adminView());
-  if(ghMode&&adminView()){const tok=!!ghTok();$("ghState").textContent=tok?"Publication automatique activée : chaque modification met à jour produits.xlsx sur GitHub.":"Publication automatique désactivée : vos modifications restent sur ce téléphone. Pour les publier, exportez vers Excel puis envoyez produits.xlsx dans GitHub.";$("pubNow").hidden=!(tok&&draft);$("ghOff").hidden=!tok;$("ghForm").hidden=tok;$("reloadBtn").hidden=!draft}
-  const adm=adminView();
-  $("adminPanel").hidden=!adm;$("admBtn").hidden=adm||askPw;$("lockForm").hidden=!askPw;
+  compute();
+  const n=rows.length;
+  $("listInfo").textContent=n?n+" produit"+(n>1?"s":"")+" dans la liste.":"La liste est vide.";
   const q=$("pq").value.trim().toLowerCase(),ul=$("plist");
   const list=rows.filter(x=>(x.ref+" "+x.nom).toLowerCase().includes(q)).sort((a,b)=>(a.nom||a.ref).localeCompare(b.nom||b.ref,"fr"));
-  if(!list.length){const li=document.createElement("li");li.className="empty";li.textContent=!loaded?"Chargement…":q?"Aucun produit ne correspond.":"Aucun produit dans la liste.";ul.replaceChildren(li);return}
-  ul.replaceChildren(...list.map(x=>{
+  if(!list.length){const li=document.createElement("li");li.className="empty";li.textContent=q?"Aucun produit ne correspond.":"Aucun produit dans la liste.";ul.replaceChildren(li);return}
+  ul.replaceChildren(...list.slice(0,300).map(x=>{
     const li=document.createElement("li"),d=document.createElement("div"),sm=document.createElement("small"),pr=document.createElement("b"),k=keyOf(x);
-    d.textContent=x.nom||x.ref;sm.textContent=x.nom&&x.ref?x.ref:"";d.append(sm);
+    d.textContent=x.nom||x.ref;sm.textContent=x.nom&&x.ref?x.ref:"";d.append(sm);d.style.flex="1";
     pr.textContent=eur(x.prix);pr.style.whiteSpace="nowrap";
-    li.append(d,pr);
-    if(adm){
-      const ed=document.createElement("button"),del=document.createElement("button");
-      ed.className="del";ed.textContent="Modifier";ed.onclick=()=>{editing=k;$("pref").value=x.ref;$("pnom").value=x.nom;$("pprix").value=String(x.prix).replace(".",",");$("psave").textContent="Enregistrer";$("pcancel").hidden=false;msg("");$("pref").focus()};
-      del.className="del"+(sure==k?" sure":"");del.textContent=sure==k?"Confirmer":"Retirer";
-      del.onclick=()=>{if(sure!=k){sure=k;return renderMemo()}sure=null;const i=rows.findIndex(y=>keyOf(y)==k);if(i>=0)commit(rows.filter((y,j)=>j!=i),"Produit retiré.")};
-      li.append(ed,del);
-    }
-    return li}));
+    const ed=document.createElement("button"),del=document.createElement("button");
+    ed.className="del";ed.textContent="Modifier";ed.onclick=()=>{editing=k;$("pref").value=x.ref;$("pnom").value=x.nom;$("pprix").value=String(x.prix).replace(".",",");$("psave").textContent="Enregistrer";$("pcancel").hidden=false;msg("");$("pref").focus();$("pform").scrollIntoView({block:"center"})};
+    del.className="del"+(sure==k?" sure":"");del.textContent=sure==k?"Confirmer":"Retirer";
+    del.onclick=()=>{if(sure!=k){sure=k;return renderMemo()}sure=null;removeItem(k);msg("Produit retiré.");renderMemo()};
+    li.append(d,pr,ed,del);return li}));
+  if(list.length>300){const li=document.createElement("li");li.className="empty";li.textContent="… "+(list.length-300)+" autres : affinez la recherche.";ul.append(li)}
 }
 function resetForm(){editing=null;$("pform").reset();$("psave").textContent="Ajouter";$("pcancel").hidden=true}
 $("pcancel").onclick=()=>{resetForm();msg("")};
 $("pq").oninput=renderMemo;
-$("pform").onsubmit=async e=>{
+$("pform").onsubmit=e=>{
   e.preventDefault();
   const ref=$("pref").value.trim(),nom=$("pnom").value.trim(),prix=numP($("pprix").value);
   if(!ref&&!nom)return msg("Indiquez une référence ou un nom.");
   if(!(prix>=0))return msg("Indiquez un prix, par exemple 1,50.");
-  const doc={ref,nom,prix:r2(prix)},next=rows.map(x=>({...x}));
-  const i=next.findIndex(x=>keyOf(x)==(editing||keyOf(doc)));
-  if(i>=0)next[i]=doc;else next.push(doc);
-  if(await commit(next,"Produit enregistré."))resetForm();
+  const doc={ref,nom,prix:r2(prix)},exists=!editing&&rows.some(x=>keyOf(x)==keyOf(doc));
+  setItem(doc,editing);resetForm();
+  msg(exists?"Cette référence existait déjà : produit mis à jour (pas de doublon).":"Produit enregistré.");renderMemo();
 };
-/* mode administrateur */
-$("admBtn").onclick=()=>{if(unlocked){view="admin";renderMemo();return}askPw=true;renderMemo();$("pw").value="";$("pw").focus()};
-$("lockCancel").onclick=()=>{askPw=false;msg("");renderMemo()};
-$("lockForm").onsubmit=e=>{
-  e.preventDefault();
-  if(cyrb53("noz|"+$("pw").value.trim())!==PWH){$("pw").value="";return msg("Mot de passe incorrect.")}
-  unlocked=true;view="admin";askPw=false;msg("");renderMemo();
-};
-$("backBtn").onclick=()=>{view="list";pend=null;$("dropConfirm").hidden=true;resetForm();msg("");renderMemo()};
-$("lockBtn").onclick=()=>{unlocked=false;view="list";pend=null;$("dropConfirm").hidden=true;resetForm();msg("");renderMemo()};
-$("exportBtn").onclick=async()=>{
+$("exportBtn").onclick=()=>{
   msg("");
   try{deliver(new Blob([xlsxBytes(rows)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"produits.xlsx","memsg")}
   catch(e){msg("Le fichier Excel n'a pas pu être créé. Vérifiez la connexion et réessayez.")}
@@ -869,126 +831,48 @@ $("exportBtn").onclick=async()=>{
 async function takeFile(f){
   msg("");
   try{
-    const buf=await f.arrayBuffer(),list=parseXlsx(buf);
+    const list=parseXlsx(await f.arrayBuffer());
     if(!list.length)return msg("Aucun produit trouvé. Le fichier doit avoir les colonnes Référence, Produit et Prix.");
-    pend=list;pend.raw=new Uint8Array(buf);const n=rows.length,m=list.length;
-    $("dropTxt").textContent="Remplacer la liste actuelle ("+n+" produit"+(n>1?"s":"")+") par « "+f.name+" » ("+m+" produit"+(m>1?"s":"")+") ?"+(list.skipped?" "+list.skipped+" ligne(s) sans prix seront ignorée(s).":"");
-    $("dropConfirm").hidden=false;
+    const had=new Set(rows.map(keyOf));let add=0,upd=0;
+    for(const r of list){const k=keyOf(r);if(had.has(k))upd++;else{add++;had.add(k)}setItem({ref:r.ref,nom:r.nom,prix:r.prix})}
+    msg(add+" produit(s) ajouté(s), "+upd+" mis à jour."+(list.skipped?" "+list.skipped+" ligne(s) sans prix ignorée(s).":""));renderMemo();
   }catch(err){msg("Ce fichier n'a pas pu être lu. Utilisez un fichier Excel (.xlsx).")}
 }
-const drop=$("drop"),fin=$("fileIn");
-drop.onclick=()=>fin.click();
-drop.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fin.click()}};
-["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
-["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
-drop.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)takeFile(f)});
-fin.onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)takeFile(f)};
-$("dropNo").onclick=()=>{pend=null;$("dropConfirm").hidden=true};
-$("dropYes").onclick=()=>{if(!pend)return;const list=pend,raw=pend.raw;pend=null;$("dropConfirm").hidden=true;commit(list,"Liste remplacée par le fichier Excel.",raw)};
-/* GitHub : liste lue dans produits.xlsx, publication par jeton */
-const ghTok=()=>lsGet("ghToken")||"";
-function guessRepo(){const h=location.hostname;if(h.endsWith(".github.io")){const r=location.pathname.split("/")[1];if(r)return h.split(".")[0]+"/"+r}return "Tarikove0871/Norga"}
-const ghRepo=()=>lsGet("ghRepo")||guessRepo();
-function b64(u8){let t="";for(let i=0;i<u8.length;i+=0x8000)t+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(t)}
-async function ghPut(list,raw){
-  const hdr={Authorization:"Bearer "+ghTok(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
-  const url="https://api.github.com/repos/"+ghRepo()+"/contents/produits.xlsx",content=b64(raw||xlsxBytes(list));
-  for(let k=0;k<2;k++){
-    const g=await fetch(url+"?ref=main",{headers:hdr,cache:"no-store"});
-    let sha=null;if(g.status==200)sha=(await g.json()).sha;else if(g.status!=404)throw{status:g.status};
-    const r=await fetch(url,{method:"PUT",headers:{...hdr,"Content-Type":"application/json"},body:JSON.stringify({message:"Mise à jour de la liste des produits",content,branch:"main",...(sha?{sha}:{})})});
-    if(r.ok)return;
-    if((r.status==409||r.status==422)&&k==0)continue;
-    throw{status:r.status};
-  }
-}
-function ghErr(e){
-  if(e&&e.status==401)return"Jeton refusé ou expiré. Créez un nouveau jeton GitHub.";
-  if(e&&(e.status==403||e.status==404))return"GitHub a refusé l'écriture. Vérifiez le nom du dépôt et que le jeton a le droit « Contents : Read and write » sur ce dépôt.";
-  if(e&&e.status)return"La publication a échoué (code "+e.status+"). Vos modifications restent sur ce téléphone.";
-  return"Pas de connexion : la modification reste sur ce téléphone. Utilisez « Publier maintenant » plus tard.";
-}
-async function loadMaster(fresh){
-  try{
-    let buf=null;
-    if(fresh){
-      try{
-        const h={Accept:"application/vnd.github.raw+json"};if(ghTok())h.Authorization="Bearer "+ghTok();
-        const r=await fetch("https://api.github.com/repos/"+ghRepo()+"/contents/produits.xlsx?ref=main&t="+Date.now(),{headers:h,cache:"no-store"});
-        if(r.ok)buf=await r.arrayBuffer();
-      }catch(e){}
-    }
-    if(!buf){const r=await fetch("produits.xlsx?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("http");buf=await r.arrayBuffer()}
-    master=parseXlsx(buf);lsSet("masterCache",JSON.stringify(master));ghStale=false;lastLoad=Date.now();loaded=true;
-    return"ok";
-  }catch(e){
-    try{const c=JSON.parse(lsGet("masterCache")||"null");if(Array.isArray(c)){master=c;ghStale=true;loaded=true;return"cache"}}catch(e2){}
-    return"none";
-  }
-}
-async function ghCommit(next,okMsg,raw){
-  draft=next.map(x=>({...x}));lsSet("draft",JSON.stringify(draft));rows=draft;renderMemo();
-  if(!ghTok()){msg((okMsg||"Liste modifiée")+" Elle reste sur ce téléphone : activez la publication automatique, ou exportez vers Excel et envoyez produits.xlsx dans GitHub.");return true}
-  await publishDraft(okMsg,raw);return true;
-}
-async function publishDraft(okMsg,raw){
-  if(pubBusy||!draft)return;
-  pubBusy=true;msg("Publication en cours…");
-  try{
-    const snap=draft.map(x=>({...x}));
-    await ghPut(snap,raw);
-    master=snap;ghStale=false;lsSet("masterCache",JSON.stringify(master));
-    if(draft&&sig(draft)==sig(snap)){draft=null;lsDel("draft")}
-    msg((okMsg?okMsg+" ":"")+"Liste publiée sur GitHub : visible chez vos collègues dans quelques minutes.");
-  }catch(e){msg(ghErr(e))}
-  pubBusy=false;renderMemo();
-}
-$("ghRepoIn").value=ghRepo();
-$("ghForm").onsubmit=e=>{
-  e.preventDefault();
-  const t=$("ghTokIn").value.trim(),r=$("ghRepoIn").value.trim();
-  if(!t)return msg("Collez le jeton GitHub.");
-  if(!/^[\w.-]+\/[\w.-]+$/.test(r))return msg("Le dépôt doit s'écrire comme Tarikove0871/Norga.");
-  lsSet("ghToken",t);lsSet("ghRepo",r);$("ghTokIn").value="";msg("Publication automatique activée.");renderMemo();
+const drop=$("drop"),fileIn=$("fileIn");
+drop.onclick=()=>fileIn.click();
+drop.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();fileIn.click()}};
+fileIn.onchange=()=>{if(fileIn.files[0])takeFile(fileIn.files[0]);fileIn.value=""};
+["dragover","dragenter"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)takeFile(f)});
+$("dupBtn").onclick=()=>{
+  compute();
+  if(!dupes)return msg("Aucun doublon : chaque référence n'apparaît qu'une fois.");
+  const n=dupes;
+  // fige la liste actuelle (sans doublons) comme modifications locales
+  edits={add:{},del:[]};for(const r of rows)edits.add[keyOf(r)]={ref:r.ref,nom:r.nom,prix:r.prix};
+  for(const r of BASE){const k=keyOf(r);if(k&&!edits.add[k])edits.add[k]=r}
+  saveEdits();msg(n+" doublon(s) supprimé(s).");renderMemo();
 };
-$("ghOff").onclick=()=>{lsDel("ghToken");msg("Publication automatique désactivée.");renderMemo()};
-$("pubNow").onclick=()=>publishDraft();
-$("reloadBtn").onclick=()=>{draft=null;lsDel("draft");resetForm();msg("Modifications annulées : liste en ligne rétablie.");renderMemo()};
-$("refreshBtn").onclick=async()=>{
-  const b=$("refreshBtn");b.disabled=true;msg("");$("listInfo").textContent="Mise à jour de la liste…";
-  const r=await loadMaster(true);b.disabled=false;renderMemo();
-  msg(r=="ok"?"Liste mise à jour : "+master.length+" produit"+(master.length>1?"s":"")+".":"Impossible de charger la liste. Vérifiez votre connexion.");
+$("pageBtn").onclick=async()=>{
+  msg("");compute();
+  try{
+    const r=await fetch(location.href.split("#")[0],{cache:"no-store"});if(!r.ok)throw 0;
+    const t=await r.text();
+    if(!/\/\*BASE\*\/[\s\S]*?\/\*END\*\//.test(t))throw 0;
+    const json=JSON.stringify(rows.map(x=>({ref:x.ref,nom:x.nom,prix:x.prix}))).replace(/</g,"\\u003c");
+    const out=t.replace(/\/\*BASE\*\/[\s\S]*?\/\*END\*\//,()=>"/*BASE*/"+json+"/*END*/");
+    deliver(new Blob([out],{type:"text/html"}),"index.html","memsg");
+    msg("Fichier index.html prêt avec "+rows.length+" produit(s). Envoyez-le sur GitHub pour que vos collègues le voient.");
+  }catch(e){msg("Impossible de préparer la page ici. Faites-le depuis l'adresse GitHub de l'application.")}
 };
-document.addEventListener("visibilitychange",()=>{if(ghMode&&!document.hidden&&Date.now()-lastLoad>300000)loadMaster().then(renderMemo)});
-/* chargement */
-function localList(note){
-  try{const c=JSON.parse(lsGet("liste")||"null");
-    if(c&&Array.isArray(c.rows)){rows=c.rows;maj=c.maj||""}else{rows=[{ref:"S2000yy",nom:"Ships",prix:1.5}];maj=today()}}catch(e){}
-  loaded=true;listCol=null;renderMemo();if(note)msg(note);
-}
 function localDates(){try{majs=JSON.parse(localStorage.getItem("majs"))||{}}catch(e){}
   ready=true;$("msg").textContent="Les dates sont enregistrées sur cet appareil uniquement.";render()}
-async function local(){
-  localDates();
-  const r=await loadMaster();
-  if(r=="none"){localList();return}
-  ghMode=true;
-  try{const d=JSON.parse(lsGet("draft")||"null");if(Array.isArray(d))draft=d}catch(e){}
-  renderMemo();
-}
 renderMemo();
 (window.claude?.use?claude.use("db"):Promise.resolve(null)).then(db=>{
-  if(!db)return local();
-  listCol=db.collection("liste");
-  let first=true;
-  listCol.onSnapshot(sn=>{
-    chunkIds=sn.docs.map(d=>d.id);
-    const ds=sn.docs.filter(d=>/^p\d+$/.test(d.id)).sort((a,b)=>+a.id.slice(1)-+b.id.slice(1));
-    rows=ds.flatMap(d=>(d.data().rows||[]));maj=ds[0]?(ds[0].data().maj||""):"";loaded=true;first=false;renderMemo();
-  },()=>{if(first)localList("Liste partagée indisponible : liste enregistrée sur ce téléphone.")});
-  setTimeout(()=>{if(!loaded)localList("Liste partagée indisponible : liste enregistrée sur ce téléphone.")},10000);
+  if(!db)return localDates();
   col=db.collection("majs");
   col.onSnapshot(s=>{majs=Object.fromEntries(s.docs.map(d=>[d.id,d.data().date]).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x[1])));ready=true;render()},
     ()=>{$("msg").textContent="Impossible de charger les dates pour le moment."});
-},local);
+},localDates);
 </script>
