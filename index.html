@@ -104,17 +104,7 @@ tr.subt td{font-weight:700;background:var(--bg);border-top:2px solid var(--fg)}
     <button class="alt" id="listShare" type="button" hidden>Envoyer le PDF (WhatsApp, mail…)</button>
     <button class="alt" id="exportBtn" type="button">Exporter vers Excel</button>
   </div>
-  <details class="adm" style="margin-top:14px">
-    <summary style="cursor:pointer;color:var(--muted)">Réglages de la liste partagée</summary>
-    <div class="adm" style="margin-top:10px">
-      <form id="dbForm" class="adm">
-        <label>Adresse de la base partagée<input id="dbIn" placeholder="https://xxxx-default-rtdb.firebaseio.com" autocomplete="off"></label>
-        <button class="alt" type="submit">Activer la liste partagée</button>
-      </form>
-      <button class="alt" id="pageBtn" type="button">Préparer la page pour mes collègues</button>
-      <div class="sub" style="margin:0"><small>Après avoir activé la liste partagée, faites « Préparer la page » et envoyez le fichier index.html téléchargé sur GitHub : vos collègues n'auront rien à régler.</small></div>
-    </div>
-  </details>
+
 </section>
 <section class="card" id="caisse" hidden>
   <h2>Comptage de caisse</h2>
@@ -785,8 +775,8 @@ function xlsxBytes(rows){
 let edits={add:{},del:[]};
 try{const e=JSON.parse(lsGet("edits")||"null");if(e&&e.add&&Array.isArray(e.del))edits=e}catch(e){}
 const saveEdits=()=>lsSet("edits",JSON.stringify(edits));
-const DBU0=/*DB*/""/*DBEND*/;
-const dbUrl=()=>(lsGet("dbUrl")||DBU0).replace(/\/+$/,"");
+const DBU0="https://norga-6d8d5-default-rtdb.firebaseio.com";
+const dbUrl=()=>DBU0;
 let pushing=0,online=false;
 const hx=k=>Array.from(new TextEncoder().encode(k)).map(b=>b.toString(16).padStart(2,"0")).join("");
 const unhx=h=>new TextDecoder().decode(new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))));
@@ -864,28 +854,6 @@ $("exportBtn").onclick=()=>{
   try{deliver(new Blob([xlsxBytes(rows)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"produits.xlsx","memsg")}
   catch(e){msg("Le fichier Excel n'a pas pu être créé. Vérifiez la connexion et réessayez.")}
 };
-$("pageBtn").onclick=async()=>{
-  msg("");compute();
-  try{
-    const r=await fetch(location.href.split("#")[0],{cache:"no-store"});if(!r.ok)throw 0;
-    const t=await r.text();
-    if(!/\/\*BASE\*\/[\s\S]*?\/\*END\*\//.test(t))throw 0;
-    const json=JSON.stringify(rows.map(x=>({ref:x.ref,nom:x.nom,prix:x.prix}))).replace(/</g,"\\u003c");
-    const out=t.replace(/\/\*BASE\*\/[\s\S]*?\/\*END\*\//,()=>"/*BASE*/"+json+"/*END*/").replace(/\/\*DB\*\/[\s\S]*?\/\*DBEND\*\//,()=>"/*DB*/"+JSON.stringify(dbUrl())+"/*DBEND*/");
-    deliver(new Blob([out],{type:"text/html"}),"index.html","memsg");
-    msg("Fichier index.html prêt avec "+rows.length+" produit(s). Envoyez-le sur GitHub pour que vos collègues le voient.");
-  }catch(e){msg("Impossible de préparer la page ici. Faites-le depuis l'adresse GitHub de l'application.")}
-};
-$("dbForm").onsubmit=async e=>{
-  e.preventDefault();
-  let u=$("dbIn").value.trim().replace(/\/+$/,"");
-  if(!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(u))return msg("L'adresse doit ressembler à https://xxxx-default-rtdb.firebaseio.com");
-  try{const r=await fetch(u+"/.json",{cache:"no-store"});if(!r.ok)throw r.status}
-  catch(x){return msg(x==401||x==403?"La base refuse l'accès : mettez les règles en lecture et écriture (voir les explications).":"Impossible de joindre cette adresse. Vérifiez-la.")}
-  const ch={};for(const k in edits.add)ch["add/"+hx(k)]=edits.add[k];for(const k of edits.del)ch["del/"+hx(k)]=true;
-  lsSet("dbUrl",u);await dbPush(ch);await dbPull();renderState();msg("Liste partagée activée.");
-};
-$("dbIn").value=dbUrl();
 setInterval(()=>{if(!document.hidden)dbPull()},10000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)dbPull()});
 function localDates(){try{majs=JSON.parse(localStorage.getItem("majs"))||{}}catch(e){}
